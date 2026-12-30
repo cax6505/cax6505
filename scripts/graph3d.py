@@ -16,7 +16,7 @@ W = 1200
 LOOP = 16.0
 CELL, TILE, BLOCK = 20, 16, 18
 SHORTEST, TALLEST = 24, 220
-TILT = (1, .165, -.45, .5)    # the graph's plane seen from above and to the side
+TILT = (1, 0, -.3, .6)    # the graph's plane seen from above, level from left to right
 LEVELS = ["NONE", "FIRST_QUARTILE", "SECOND_QUARTILE", "THIRD_QUARTILE", "FOURTH_QUARTILE"]
 SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
 THEMES = {
@@ -78,14 +78,21 @@ def draw(calendar, theme):
     # Leave just enough room above for the tallest block, its bounce and the best-day label.
     ty = max([110] + [max(height(d) + 50, height(d) * 1.12 + 10) - TILT[1] * w * CELL - TILT[3] * d["weekday"] * CELL
                       for w, week in enumerate(weeks) for d in week["contributionDays"] if d["contributionCount"]])
-    H = round(ty + 290)
-    tilt, flat = TILT + (101, ty), (1, 0, 0, 1, 70, H / 2 - 85)
+    floor = ty + 7 * CELL * TILT[3]    # the front edge, which stays put while the graph tilts
+    H = round(floor + 122)
+    tilt, flat = TILT + (91, ty), (1, 0, 0, 1, 70, floor - 7 * CELL)
+    names = "transform:translate(%gpx,%gpx)"
+    names_tilt, names_flat = names % (91 + TILT[2] * 7 * CELL, floor + 20), names % (70, floor + 18)
 
     up = "transform:translate(calc(var(--x)*%g),calc(var(--y)*%g))"
     css = [
         keyframes("tilt", [(0, matrix(flat)), (.9, matrix(flat) + ";animation-timing-function:cubic-bezier(.6,0,.2,1)"),
                            (2.3, matrix(tilt)), (14.2, matrix(tilt) + ";animation-timing-function:cubic-bezier(.6,0,.2,1)"),
                            (15.5, matrix(flat)), (LOOP, matrix(flat))]),
+        keyframes("names", [(0, names_flat), (.9, names_flat + ";animation-timing-function:cubic-bezier(.6,0,.2,1)"),
+                            (2.3, names_tilt), (14.2, names_tilt + ";animation-timing-function:cubic-bezier(.6,0,.2,1)"),
+                            (15.5, names_flat), (LOOP, names_flat)]),
+        ".names{%s;animation:names %gs infinite}" % (names_tilt, LOOP),
         keyframes("shine", [(0, "opacity:0"), (.25, "opacity:.85"), (.9, "opacity:0"), (4, "opacity:0"), (4.25, "opacity:.85"),
                             (4.9, "opacity:0"), (LOOP, "opacity:0")]),
         keyframes("ripple", [(0, up % (0, 0)), (.25, up % (1, 1)), (.7, up % (0, 0)), (4, up % (0, 0)), (4.25, up % (1, 1)),
@@ -146,21 +153,21 @@ def draw(calendar, theme):
     # A month is named at its first full week, unless the next month starts too close to it.
     first = [datetime.date.fromisoformat(w["contributionDays"][0]["date"]) for w in weeks]
     starts = [w for w in range(len(weeks)) if w == 0 or first[w].month != first[w - 1].month]
-    months = "".join('<text x="%d" y="%d">%s</text>' % (w * CELL, 7 * CELL + 18, first[w].strftime("%b"))
+    months = "".join('<text x="%d">%s</text>' % (w * CELL, first[w].strftime("%b"))
                      for w, after in zip(starts, starts[1:] + [len(weeks)]) if after - w >= 3)
 
     label = "%s in the last year, %s, longest streak %s." % (
         plural(calendar["totalContributions"], "contribution"), plural(active, "active day"), plural(streak, "day"))
-    number = lambda x, y, n, text, anchor: (
-        '<text x="%d" y="%d" text-anchor="%s" font-size="46" font-weight="700" letter-spacing="-1" fill="%s">%s</text>'
-        '<text x="%d" y="%d" text-anchor="%s" font-size="17" fill="%s">%s</text>'
-        % (x, y, anchor, theme["ink"], format(n, ","), x, y + 25, anchor, theme["soft"], text))
-    facts = (number(1162, 58, calendar["totalContributions"], "contributions in the last year", "end")
-             + number(38, H - 58, active, "active days", "start") + number(190, H - 58, streak, "days in a row, at best", "start"))
+    number = lambda x, n, text: (
+        '<text x="%d" y="%d" font-size="44" font-weight="700" letter-spacing="-1" fill="%s">%s</text>'
+        '<text x="%d" y="%d" font-size="17" fill="%s">%s</text>' % (x, H - 34, theme["ink"], format(n, ","), x, H - 9, theme["soft"], text))
+    facts = (number(49, calendar["totalContributions"], "contributions in the last year")
+             + number(349, active, "active days") + number(509, streak, "days in a row, at best"))
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="{label}">
 <style>{"".join(css)}@media (prefers-reduced-motion:reduce){{*{{animation:none!important}}}}</style>
 <defs><radialGradient id="g"><stop stop-color="{theme["levels"][3]}" stop-opacity="{theme["glow"]}"/><stop offset="1" stop-color="{theme["levels"][3]}" stop-opacity="0"/></radialGradient></defs>
-<g class="plane">{ground}{glows}<g font-family="{SANS}" font-size="15" fill="{theme["soft"]}">{months}</g>{blocks}</g>
+<g class="plane">{ground}{glows}{blocks}</g>
+<g class="names" font-family="{SANS}" font-size="15" fill="{theme["soft"]}">{months}</g>
 {tag}
 <g font-family="{SANS}">{facts}</g>
 </svg>
