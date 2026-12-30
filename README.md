@@ -44,3 +44,10 @@ I'm a Computer Science and AI student at Newton School of Technology, Rishihood 
 ## Tools I use
 
 <img src="assets/tools.svg" alt="TypeScript, React, Next.js, Node.js, Tailwind CSS, Python, FastAPI, Java, Spring Boot, PyTorch, scikit-learn, Pandas, LangGraph, PostgreSQL, Supabase, Redis, JavaScript, SQL, Docker" width="100%">
+
+## Contributions
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/cax6505/cax6505/output/graph-dark.svg">
+  <img src="https://raw.githubusercontent.com/cax6505/cax6505/output/graph-light.svg" alt="Animation: my GitHub contribution graph tilts into 3D and a block rises for every day I contributed" width="100%">
+</picture>
