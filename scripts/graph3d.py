@@ -12,19 +12,18 @@ import os
 import sys
 import urllib.request
 
-W, H = 1200, 440
+W = 1200
 LOOP = 16.0
-CELL, TILE = 20, 16
-TALLEST = 135
-FLAT = (1, 0, 0, 1, 70, 150)            # the ordinary graph
-TILT = (1, .165, -.45, .5, 101, 150)    # the same plane seen from above and to the side
+CELL, TILE, BLOCK = 20, 16, 18
+SHORTEST, TALLEST = 24, 220
+TILT = (1, .165, -.45, .5)    # the graph's plane seen from above and to the side
 LEVELS = ["NONE", "FIRST_QUARTILE", "SECOND_QUARTILE", "THIRD_QUARTILE", "FOURTH_QUARTILE"]
 SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
 THEMES = {
-    "dark": dict(levels=["#1b222b", "#12813a", "#22a549", "#36cf60", "#6bf58b"], ink="#f0f6fc", soft="#9198a1",
-                 shine="#eafff0", glow=.55, sides=(.62, .42)),
-    "light": dict(levels=["#e6eaef", "#8fe3a4", "#4ac26b", "#2da44e", "#116329"], ink="#1f2328", soft="#59636e",
-                  shine="#ffffff", glow=.3, sides=(.8, .62)),
+    "dark": dict(levels=["#1b222b", "#17a34a", "#2cc95f", "#4be37b", "#8dffa6"], ink="#f0f6fc", soft="#9198a1",
+                 shine="#eafff0", glow=.8, sides=(.7, .42)),
+    "light": dict(levels=["#e6eaef", "#6fdc8c", "#34b85a", "#1f9443", "#0b5a23"], ink="#1f2328", soft="#59636e",
+                  shine="#ffffff", glow=.45, sides=(.8, .6)),
 }
 QUERY = """query($login:String!){user(login:$login){contributionsCollection{contributionCalendar{
 totalContributions weeks{contributionDays{date weekday contributionCount contributionLevel}}}}}}"""
@@ -55,7 +54,7 @@ def shade(colour, k):
 
 def lift(h):
     """The step across the tilted plane that looks like moving straight up by h."""
-    a, b, c, d = TILT[:4]
+    a, b, c, d = TILT
     det = a * d - b * c
     return c * h / det, -a * h / det
 
@@ -75,18 +74,25 @@ def draw(calendar, theme):
         streak = max(streak, run)
     active = sum(d["contributionCount"] > 0 for d in days)
 
+    height = lambda day: SHORTEST + (TALLEST - SHORTEST) * math.sqrt(day["contributionCount"] / top)
+    # Leave just enough room above for the tallest block, its bounce and the best-day label.
+    ty = max([110] + [max(height(d) + 50, height(d) * 1.12 + 10) - TILT[1] * w * CELL - TILT[3] * d["weekday"] * CELL
+                      for w, week in enumerate(weeks) for d in week["contributionDays"] if d["contributionCount"]])
+    H = round(ty + 290)
+    tilt, flat = TILT + (101, ty), (1, 0, 0, 1, 70, H / 2 - 85)
+
     up = "transform:translate(calc(var(--x)*%g),calc(var(--y)*%g))"
     css = [
-        keyframes("tilt", [(0, matrix(FLAT)), (.9, matrix(FLAT) + ";animation-timing-function:cubic-bezier(.6,0,.2,1)"),
-                           (2.3, matrix(TILT)), (14.2, matrix(TILT) + ";animation-timing-function:cubic-bezier(.6,0,.2,1)"),
-                           (15.5, matrix(FLAT)), (LOOP, matrix(FLAT))]),
+        keyframes("tilt", [(0, matrix(flat)), (.9, matrix(flat) + ";animation-timing-function:cubic-bezier(.6,0,.2,1)"),
+                           (2.3, matrix(tilt)), (14.2, matrix(tilt) + ";animation-timing-function:cubic-bezier(.6,0,.2,1)"),
+                           (15.5, matrix(flat)), (LOOP, matrix(flat))]),
         keyframes("shine", [(0, "opacity:0"), (.25, "opacity:.85"), (.9, "opacity:0"), (4, "opacity:0"), (4.25, "opacity:.85"),
                             (4.9, "opacity:0"), (LOOP, "opacity:0")]),
         keyframes("ripple", [(0, up % (0, 0)), (.25, up % (1, 1)), (.7, up % (0, 0)), (4, up % (0, 0)), (4.25, up % (1, 1)),
                              (4.7, up % (0, 0)), (LOOP, up % (0, 0))]),
         keyframes("late", [(0, "opacity:0"), (5.4, "opacity:0"), (5.8, "opacity:1"), (13, "opacity:1"), (13.3, "opacity:0"),
                            (LOOP, "opacity:0")]),
-        ".plane{%s;animation:tilt %gs infinite}" % (matrix(TILT), LOOP),
+        ".plane{%s;animation:tilt %gs infinite}" % (matrix(tilt), LOOP),
         ".s{animation-duration:%gs;animation-iteration-count:infinite;transform-origin:0 0}" % LOOP,
         ".w{opacity:0;animation:shine %gs infinite backwards}" % LOOP,
         ".r{animation:ripple %gs infinite backwards}" % LOOP,
@@ -106,7 +112,7 @@ def draw(calendar, theme):
     for i, c in enumerate(theme["levels"]):
         css.append(".c%d{fill:%s}.f%d{fill:%s}.e%d{fill:%s}" % (i, c, i, shade(c, theme["sides"][0]), i, shade(c, theme["sides"][1])))
 
-    ground, blocks, tag = "", "", ""
+    ground, glows, blocks, tag = "", "", "", ""
     for w, week in enumerate(weeks):
         for day in week["contributionDays"]:
             x, y = w * CELL, day["weekday"] * CELL
@@ -117,23 +123,23 @@ def draw(calendar, theme):
                 ground += ('<g transform="translate(%d %d)"><rect class="c0 r" width="16" height="16" rx="3" %s;--x:%.1fpx;--y:%.1fpx"/></g>'
                            % (x, y, sweep, lx, ly))
                 continue
-            h = 12 + (TALLEST - 12) * math.sqrt(day["contributionCount"] / top)
+            h = height(day)
             vx, vy = lift(h)
-            if level >= 3:
-                ground += '<circle cx="%d" cy="%d" r="46" fill="url(#g)" class="late"/>' % (x + 8, y + 8)
+            if level >= 2:
+                glows += '<circle cx="%d" cy="%d" r="%d" fill="url(#g)" class="late"/>' % (x + 8, y + 8, 30 + 12 * level)
+            o = (TILE - BLOCK) / 2
             blocks += (
-                '<g transform="translate(%d %d)">'
-                '<g transform="matrix(16 0 %.2f %.2f 0 16)"><rect class="s S%d f%d" width="1" height="1"/></g>'
-                '<g transform="matrix(0 16 %.2f %.2f 16 0)"><rect class="s S%d e%d" width="1" height="1"/></g>'
-                '<g class="t s T%d" style="--x:%.1fpx;--y:%.1fpx"><rect class="c%d" width="16" height="16" rx="1"/>'
-                '<rect class="w" width="16" height="16" rx="1" fill="%s" %s"/></g></g>'
-                % (x, y, vx, vy, w, level, vx, vy, w, level, w, vx, vy, level, theme["shine"], sweep))
+                f'<g transform="translate({x + o:g} {y + o:g})">'
+                f'<g transform="matrix({BLOCK} 0 {vx:.2f} {vy:.2f} 0 {BLOCK})"><rect class="s S{w} f{level}" width="1" height="1"/></g>'
+                f'<g transform="matrix(0 {BLOCK} {vx:.2f} {vy:.2f} {BLOCK} 0)"><rect class="s S{w} e{level}" width="1" height="1"/></g>'
+                f'<g class="t s T{w}" style="--x:{vx:.1f}px;--y:{vy:.1f}px"><rect class="c{level}" width="{BLOCK}" height="{BLOCK}" rx="1"/>'
+                f'<rect class="w" width="{BLOCK}" height="{BLOCK}" rx="1" fill="{theme["shine"]}" {sweep}"/></g></g>')
             if day is best:
-                a, b, c, d, tx, ty = TILT
+                a, b, c, d, tx, _ = tilt
                 sx, sy = a * (x + 8) + c * (y + 8) + tx, b * (x + 8) + d * (y + 8) + ty - h
                 date = datetime.date.fromisoformat(day["date"])
                 tag = ('<g class="late" font-family="%s"><path d="M%.0f %.0fv-22" stroke="%s" stroke-width="1.5"/>'
-                       '<text x="%.0f" y="%.0f" text-anchor="middle" font-size="16" fill="%s"><tspan font-weight="700" fill="%s">%d</tspan> on %d %s</text></g>'
+                       '<text x="%.0f" y="%.0f" text-anchor="middle" font-size="19" fill="%s"><tspan font-weight="700" fill="%s">%d</tspan> on %d %s</text></g>'
                        % (SANS, sx, sy - 6, theme["soft"], sx, sy - 35, theme["soft"], theme["ink"], day["contributionCount"],
                           date.day, date.strftime("%b")))
 
@@ -150,11 +156,11 @@ def draw(calendar, theme):
         '<text x="%d" y="%d" text-anchor="%s" font-size="17" fill="%s">%s</text>'
         % (x, y, anchor, theme["ink"], format(n, ","), x, y + 25, anchor, theme["soft"], text))
     facts = (number(1162, 58, calendar["totalContributions"], "contributions in the last year", "end")
-             + number(38, 382, active, "active days", "start") + number(190, 382, streak, "days in a row, at best", "start"))
+             + number(38, H - 58, active, "active days", "start") + number(190, H - 58, streak, "days in a row, at best", "start"))
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="{label}">
 <style>{"".join(css)}@media (prefers-reduced-motion:reduce){{*{{animation:none!important}}}}</style>
 <defs><radialGradient id="g"><stop stop-color="{theme["levels"][3]}" stop-opacity="{theme["glow"]}"/><stop offset="1" stop-color="{theme["levels"][3]}" stop-opacity="0"/></radialGradient></defs>
-<g class="plane">{ground}<g font-family="{SANS}" font-size="15" fill="{theme["soft"]}">{months}</g>{blocks}</g>
+<g class="plane">{ground}{glows}<g font-family="{SANS}" font-size="15" fill="{theme["soft"]}">{months}</g>{blocks}</g>
 {tag}
 <g font-family="{SANS}">{facts}</g>
 </svg>
