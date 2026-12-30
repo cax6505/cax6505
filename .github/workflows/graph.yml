@@ -1,0 +1,42 @@
+name: 3D contribution graph
+
+on:
+  schedule:
+    - cron: "23 1 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/graph.yml, scripts/graph3d.py]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: graph
+
+jobs:
+  graph:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Draw the graph
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          mkdir dist
+          python3 scripts/graph3d.py "$GITHUB_REPOSITORY_OWNER" dist
+
+      # The images live alone on the "output" branch, replaced on every run.
+      - name: Publish to the output branch
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          git init -q -b output
+          git add graph-dark.svg graph-light.svg
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Update 3D contribution graph"
+          git push -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" output
