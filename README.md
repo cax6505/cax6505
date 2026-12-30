@@ -3,7 +3,7 @@
 <p align="center">
   <a href="https://personal-portfolio-charanadithya.vercel.app/"><img src="assets/btn-portfolio.svg" alt="Portfolio" height="42"></a>&nbsp;
   <a href="https://personal-portfolio-charanadithya.vercel.app/resume"><img src="assets/btn-resume.svg" alt="Résumé" height="42"></a>&nbsp;
-  <a href="https://linkedin.com/in/charan-adithya-kolli"><img src="assets/btn-linkedin.svg" alt="LinkedIn" height="42"></a>
+  <a href="https://www.linkedin.com/in/charank6505/"><img src="assets/btn-linkedin.svg" alt="LinkedIn" height="42"></a>
 </p>
 
 I'm a Computer Science and AI student at Newton School of Technology, Rishihood University. I was a Product Engineer Intern at IIT Roorkee (SSF), and I was selected for the Amazon ML Summer School. A lot of what I build starts with football or cricket.
@@ -44,3 +44,10 @@ I'm a Computer Science and AI student at Newton School of Technology, Rishihood 
 ## Tools I use
 
 <img src="assets/tools.svg" alt="TypeScript, React, Next.js, Node.js, Tailwind CSS, Python, FastAPI, Java, Spring Boot, PyTorch, scikit-learn, Pandas, LangGraph, PostgreSQL, Supabase, Redis, JavaScript, SQL, Docker" width="100%">
+
+## Contributions
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/cax6505/cax6505/output/snake-dark.svg">
+  <img src="https://raw.githubusercontent.com/cax6505/cax6505/output/snake-light.svg" alt="Animation: a snake eats its way through my GitHub contribution graph" width="100%">
+</picture>
