@@ -45,9 +45,8 @@ I'm a Computer Science and AI student at Newton School of Technology, Rishihood 
 
 <img src="assets/tools.svg" alt="TypeScript, React, Next.js, Node.js, Tailwind CSS, Python, FastAPI, Java, Spring Boot, PyTorch, scikit-learn, Pandas, LangGraph, PostgreSQL, Supabase, Redis, JavaScript, SQL, Docker" width="100%">
 
-## Contributions
+## My year in the stands
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/cax6505/cax6505/output/snake-dark.svg">
-  <img src="https://raw.githubusercontent.com/cax6505/cax6505/output/snake-light.svg" alt="Animation: a snake eats its way through my GitHub contribution graph" width="100%">
-</picture>
+Every fan is a day of my year. The glowing ones are days I contributed.
+
+<img src="https://raw.githubusercontent.com/cax6505/cax6505/output/crowd.svg" alt="Animation: my GitHub contributions as a stadium crowd. A Mexican wave follows a football along the pitch, and the crowd celebrates when it goes in." width="100%">
