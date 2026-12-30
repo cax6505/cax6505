@@ -1,0 +1,42 @@
+name: Contribution snake
+
+on:
+  schedule:
+    - cron: "23 1 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/snake.yml]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: snake
+
+jobs:
+  snake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Draw the snake
+        uses: Platane/snk/svg-only@d8f6715049803e982ee5ff501b6b9b7d5deeb09b # v3.5.0
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          outputs: |
+            dist/snake-dark.svg?color_snake=#ff8a4c&color_dots=#16241b,#2f5a3a,#55903f,#8fc442,#c9f24b
+            dist/snake-light.svg?color_snake=#e8622c&color_dots=#e6ece4,#c3e2a8,#8fc766,#549b3c,#2b6a2a
+
+      - name: Keep it still for people who turn motion off
+        run: sed -i 's#</style>#@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>#' dist/*.svg
+
+      # The images live alone on the "output" branch, replaced on every run.
+      - name: Publish to the output branch
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          git init -q -b output
+          git add snake-dark.svg snake-light.svg
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Update contribution snake"
+          git push -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" output
